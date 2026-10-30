@@ -90,3 +90,5 @@ Licensed under [Apache-2.0](LICENSE).
 ## Writing investigation workflow
 
 The [review playground](docs/playground-investigations.md) re-analyzes configured corrections, retains remaining findings and selects bounded offline review advice. Try `npm run playground:investigate`. Preview observations remain separate from CLI verification.
+The [phase-1 playground convergence note](docs/PLAYGROUND-CONVERGENCE.md) records
+the next preview-boundary candidate without changing CLI authority.
