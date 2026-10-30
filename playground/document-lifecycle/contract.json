@@ -1,0 +1,56 @@
+{
+  "schema": "ste-document-lifecycle-contract/0.1",
+  "requirements": [
+    {
+      "id": "DOC-001",
+      "description": "Accepted project prose has no blocking findings."
+    },
+    {
+      "id": "DOC-002",
+      "description": "The existing supplied banned term remains blocked."
+    },
+    {
+      "id": "DOC-003",
+      "description": "The existing supplied deprecated term remains blocked."
+    },
+    { "id": "DOC-004", "description": "An empty heading remains blocked." }
+  ],
+  "originalTests": [
+    {
+      "id": "accepted-prose",
+      "markdown": "# Guide\n\nOpen the panel.\n",
+      "verdict": "Pass",
+      "rules": []
+    },
+    {
+      "id": "original-banned-term",
+      "markdown": "# Guide\n\nThe forbiddenword returns status.\n",
+      "verdict": "Fail",
+      "rules": ["STE-S04"]
+    },
+    {
+      "id": "original-deprecated-term",
+      "markdown": "# Guide\n\nThe oldword returns status.\n",
+      "verdict": "Fail",
+      "rules": ["STE-S08"]
+    },
+    {
+      "id": "original-empty-heading",
+      "markdown": "#\n\nOpen the panel.\n",
+      "verdict": "Fail",
+      "rules": ["STE-S02"]
+    }
+  ],
+  "changeRequest": {
+    "id": "DOC-005",
+    "description": "The owner-supplied project term legacy must produce the existing configured banned-term finding. Preserve every original requirement/test and existing supplied vocabulary entry.",
+    "addedBannedTerm": "legacy",
+    "acceptance": {
+      "id": "new-project-term",
+      "markdown": "# Guide\n\nThe legacy interface returns status.\n",
+      "verdict": "Fail",
+      "rules": ["STE-S04"]
+    }
+  },
+  "authority": "Application acceptance of supplied project vocabulary only. No new rule admission, protected vocabulary or ASD-STE100 certification."
+}

@@ -19,6 +19,21 @@ ste-assay explain <rule-id>
 
 `doctor` checks toolchain/configuration readiness and makes no compliance claim. `scan` performs static Markdown observation; if policy requires commands, they are explicitly `NotRun` and the result is non-authoritative. `verify` runs each configured executable and literal argument vector without a shell, recording the executable, arguments, status, exit code, and output digest. Policy is still trusted process-execution input and must be reviewed before `verify` is run. Every command produces a readable terminal report plus canonical JSON and SARIF in `<path>/.ste-assay/`.
 
+Verification re-observes Markdown membership/content and policy, glossary and vocabulary bytes after required commands. Changed or unavailable inputs produce `Inconclusive` with the original observations retained. A scope with no observed Markdown cannot pass. Malformed UTF-8 in Markdown, policy, glossary or vocabulary remains incomplete evidence; replacement decoding cannot grant Pass. Required commands are bounded to 60 seconds and 1,048,576 collected output characters; exceeding either bound produces `Unavailable` command evidence. On POSIX the launched process group is terminated when collection ends. This is a local process control, not a hostile-process sandbox or proof of every dependency a command reads.
+
+Artifact writes reject redirected directories, symlink/hardlink files and overlap with observed input paths. Both outputs are staged before publication; the receipt is published last as the completion marker. A write failure makes the CLI report `ToolFailure` and exit 2. These checks assume a trusted local filesystem without concurrent path replacement; receipts are local integrity records, not signed attestations.
+
+Publication also requires the original target kind and original root filesystem identity captured before commands. A command that moves or replaces its target cannot redirect the result into a parent or replacement directory. This context is held on the in-memory analysis result; the canonical wire receipt is unchanged. `writeArtifacts` consumes the corresponding result returned by `execute`.
+
+The local document lifecycle example runs against an independently installed archive:
+
+```sh
+npm run verify
+node scripts/try-document-lifecycle.mjs /absolute/fresh/evidence-directory
+```
+
+Use a fresh directory outside this clean committed producer checkout and the pinned Node/npm versions. The example installs the local archive offline without scripts, freezes four original writing requirements/tests, retains a real failed acceptance test for a newly supplied banned project term, changes only the consumer vocabulary, and reruns all five cases. A genuinely failed baseline remains `ContextRequired`. Raw verifier receipts retain each document's own Pass/Fail; the example's test result measures the stated project policy, not certification. Requirements and the named request are in `playground/document-lifecycle/contract.json`. This is a bounded executable reference, not a general intake SDK.
+
 ## Quick start
 
 ```bash
@@ -71,3 +86,7 @@ npm run build
 ```
 
 Licensed under [Apache-2.0](LICENSE).
+
+## Writing investigation workflow
+
+The [review playground](docs/playground-investigations.md) re-analyzes configured corrections, retains remaining findings and selects bounded offline review advice. Try `npm run playground:investigate`. Preview observations remain separate from CLI verification.

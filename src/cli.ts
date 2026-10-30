@@ -37,13 +37,25 @@ const main = async (): Promise<number> => {
     process.stderr.write(`${usage()}\n`);
     return 64;
   }
-  const result = await execute(command, target);
+  let result = await execute(command, target);
   let artifacts:
     | { readonly receiptPath: string; readonly sarifPath: string }
     | undefined;
   try {
     artifacts = await writeArtifacts(target, result);
   } catch (error) {
+    result = {
+      ...result,
+      receipt: {
+        ...result.receipt,
+        verdict: "ToolFailure",
+        authoritative: false,
+        authorityLimitations: [
+          ...result.receipt.authorityLimitations,
+          "Evidence artifacts could not be written safely; no authoritative CLI result is available.",
+        ],
+      },
+    };
     process.stderr.write(
       `artifact=unavailable (${error instanceof Error ? error.message : String(error)})\n`,
     );
@@ -61,7 +73,11 @@ const main = async (): Promise<number> => {
       ),
     ].join("\n") + "\n",
   );
-  if (command === "doctor" || result.receipt.verdict === "Pass") return 0;
+  if (
+    (command === "doctor" && artifacts !== undefined) ||
+    result.receipt.verdict === "Pass"
+  )
+    return 0;
   return result.receipt.verdict === "Fail" ? 1 : 2;
 };
 

@@ -93,7 +93,10 @@ export const observeScope = async (
       files.push({
         absolutePath,
         relativePath: normalizePath(path),
-        content: await readFile(absolutePath, "utf8"),
+        content: new TextDecoder("utf-8", {
+          fatal: true,
+          ignoreBOM: true,
+        }).decode(await readFile(absolutePath)),
       });
     } catch {
       unloadedPaths.push(normalizePath(path));
@@ -108,7 +111,10 @@ export const observeScope = async (
     excludedPaths: [...excluded].sort((a, b) => a.localeCompare(b)),
     unmatchedGlobs,
     unloadedPaths: unloadedPaths.sort((a, b) => a.localeCompare(b)),
-    complete: unmatchedGlobs.length === 0 && unloadedPaths.length === 0,
+    complete:
+      files.length > 0 &&
+      unmatchedGlobs.length === 0 &&
+      unloadedPaths.length === 0,
   };
   return { scope, files };
 };

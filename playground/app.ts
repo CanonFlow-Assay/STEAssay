@@ -1,3 +1,4 @@
+import { reviewWriting } from "./investigation.js";
 import {
   ANALYZER_VERSION,
   matchesExpectedPreview,
@@ -285,7 +286,14 @@ const renderComparison = (result: ReturnType<typeof previewMarkdown>): void => {
 const render = (): void => {
   errorMessage.textContent = "";
   try {
-    const result = previewMarkdown(markdown.value, readPolicy());
+    const review = reviewWriting(markdown.value, readPolicy());
+    const result = review.before;
+    byId<HTMLElement>("correction-impact").textContent =
+      `After configured corrections: ${review.after.blockingCount} blocking, ${review.after.advisoryCount} advisory. Original findings remain above.`;
+    byId<HTMLElement>("next-investigation").textContent =
+      review.next.kind === "ReviewFinding"
+        ? `Next: ${review.next.ruleId} · ${review.next.instruction}`
+        : review.next.reason;
     resultSummary.textContent = summaryFor(
       result.findings.length,
       result.blockingCount,
@@ -301,6 +309,9 @@ const render = (): void => {
     renderComparison(result);
   } catch (error) {
     resultSummary.textContent = "Preview input could not be analyzed.";
+    byId<HTMLElement>("correction-impact").textContent = "";
+    byId<HTMLElement>("next-investigation").textContent =
+      "Context required: repair the local policy before reviewing.";
     correctedPreview.value = "";
     blockingCount.textContent = "0";
     advisoryCount.textContent = "0";
@@ -375,6 +386,10 @@ applyCorrections.addEventListener("click", () => {
 ].forEach((input) => {
   input.addEventListener("input", () => {
     inputWasEdited = true;
+    byId<HTMLElement>("next-investigation").textContent =
+      "Context required: input changed. Run a fresh local preview.";
+    byId<HTMLElement>("correction-impact").textContent =
+      "Awaiting a preview of the current input.";
     updatePolicySummary();
   });
 });

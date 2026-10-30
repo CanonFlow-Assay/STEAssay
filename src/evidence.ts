@@ -1,6 +1,17 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import {
+  access,
+  lstat,
+  mkdir,
+  mkdtemp,
+  rename,
+  rm,
+  stat,
+  unlink,
+  writeFile,
+} from "node:fs/promises";
 import { spawn } from "node:child_process";
-import { relative, resolve } from "node:path";
+import { dirname, relative, resolve, sep } from "node:path";
+import { constants } from "node:fs";
 import { analyzeFiles, MarkdownParseError } from "./analyzer.js";
 import { canonicalJson, normalizePath, sha256 } from "./canonical.js";
 import { catalogDigest, ruleCatalog } from "./catalog.js";
@@ -73,16 +84,32 @@ const commandReceipt = async (
     const child = spawn(executable, arguments_, {
       cwd,
       shell: false,
+      detached: process.platform !== "win32",
       stdio: ["ignore", "pipe", "pipe"],
     });
     let output = "";
-    child.stdout.on("data", (data: Buffer) => {
-      output += data.toString();
-    });
-    child.stderr.on("data", (data: Buffer) => {
-      output += data.toString();
-    });
+    let stopped = false;
+    const stop = (): void => {
+      stopped = true;
+      try {
+        if (process.platform !== "win32" && child.pid !== undefined) {
+          process.kill(-child.pid, "SIGKILL");
+        } else child.kill("SIGKILL");
+      } catch {
+        /* The process group may already have exited. */
+      }
+    };
+    const timer = setTimeout(stop, 60_000);
+    const collect = (data: Buffer): void => {
+      output += data
+        .toString()
+        .slice(0, Math.max(0, 1_048_576 - output.length));
+      if (output.length >= 1_048_576) stop();
+    };
+    child.stdout.on("data", collect);
+    child.stderr.on("data", collect);
     child.on("error", (error) => {
+      clearTimeout(timer);
       resolveReceipt({
         executable,
         arguments: arguments_,
@@ -92,12 +119,24 @@ const commandReceipt = async (
       });
     });
     child.on("close", (code) => {
+      clearTimeout(timer);
       const unavailable =
-        code === 127 || /(?:not found|is not recognized as)/iu.test(output);
+        stopped ||
+        code === 127 ||
+        /(?:not found|is not recognized as)/iu.test(output);
+      // A successful parent must not leave a background writer behind.
+      const exceeded = stopped;
+      stop();
       resolveReceipt({
         executable,
         arguments: arguments_,
-        status: code === 0 ? "Passed" : unavailable ? "Unavailable" : "Failed",
+        status: exceeded
+          ? "Unavailable"
+          : code === 0
+            ? "Passed"
+            : unavailable
+              ? "Unavailable"
+              : "Failed",
         exitCode: code,
         outputDigest: sha256(output),
       });
@@ -249,7 +288,7 @@ const decide = (
   const limitations: string[] = [];
   if (!scope.complete) {
     limitations.push(
-      "Requested scope was incomplete: unmatched or unloaded Markdown paths exist.",
+      "Requested scope was incomplete: no Markdown was observed, or unmatched or unloaded paths exist.",
     );
   }
   if (
@@ -304,8 +343,17 @@ export const execute = async (
 ): Promise<AnalysisResult> => {
   let root: string;
   let fileTarget: string | undefined;
+  let artifactTarget: NonNullable<AnalysisResult["artifactTarget"]>;
   try {
     ({ root, fileTarget } = await resolveTarget(target));
+    const identity = await stat(root, { bigint: true });
+    artifactTarget = {
+      target: resolve(target),
+      root,
+      isDirectory: fileTarget === undefined,
+      rootDevice: String(identity.dev),
+      rootInode: String(identity.ino),
+    };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     const failed = receipt(command, {
@@ -328,7 +376,7 @@ export const execute = async (
       authoritative: false,
       limitations: [message],
     });
-    return { receipt: failed, sarif: toSarif([]) };
+    return { receipt: failed, sarif: toSarif([]), artifactTarget };
   }
   if (command === "doctor") {
     const result = receipt(command, {
@@ -339,7 +387,7 @@ export const execute = async (
         "Doctor checks toolchain and configuration readiness; it makes no compliance claim.",
       ],
     });
-    return { receipt: result, sarif: toSarif([]) };
+    return { receipt: result, sarif: toSarif([]), artifactTarget };
   }
   try {
     const observed = await observeScope(root, configuration.policy, fileTarget);
@@ -359,6 +407,30 @@ export const execute = async (
             ),
           )
         : notRun(configuration.policy.requiredCommands);
+    let freshnessLimitation: string | undefined;
+    if (command === "verify") {
+      try {
+        const afterConfiguration = await loadConfiguration(root);
+        const after = await observeScope(
+          root,
+          afterConfiguration.policy,
+          fileTarget,
+        );
+        if (
+          configuration.policyDigest !== afterConfiguration.policyDigest ||
+          configuration.glossaryDigest !== afterConfiguration.glossaryDigest ||
+          configuration.vocabularyDigest !==
+            afterConfiguration.vocabularyDigest ||
+          canonicalJson(observed.scope) !== canonicalJson(after.scope) ||
+          sourceDigest(observed.files) !== sourceDigest(after.files)
+        )
+          freshnessLimitation =
+            "Markdown scope or configured inputs changed while required commands ran; run a fresh verification.";
+      } catch {
+        freshnessLimitation =
+          "Markdown scope or configured inputs became unavailable while required commands ran; run a fresh verification.";
+      }
+    }
     const decision = decide(
       configuration,
       observed.scope,
@@ -372,11 +444,16 @@ export const execute = async (
       contentDigest: sourceDigest(observed.files),
       findings,
       requiredCommands,
-      verdict: decision.verdict,
-      authoritative: decision.authoritative,
-      limitations: decision.limitations,
+      verdict:
+        freshnessLimitation === undefined ? decision.verdict : "Inconclusive",
+      authoritative:
+        freshnessLimitation === undefined && decision.authoritative,
+      limitations:
+        freshnessLimitation === undefined
+          ? decision.limitations
+          : [freshnessLimitation],
     });
-    return { receipt: result, sarif: toSarif(findings) };
+    return { receipt: result, sarif: toSarif(findings), artifactTarget };
   } catch (error) {
     const message =
       error instanceof MarkdownParseError
@@ -389,7 +466,7 @@ export const execute = async (
       authoritative: false,
       limitations: [message],
     });
-    return { receipt: failed, sarif: toSarif([]) };
+    return { receipt: failed, sarif: toSarif([]), artifactTarget };
   }
 };
 
@@ -397,18 +474,86 @@ export const writeArtifacts = async (
   target: string,
   result: AnalysisResult,
 ): Promise<{ readonly receiptPath: string; readonly sarifPath: string }> => {
-  let root: string;
-  try {
-    root = (await resolveTarget(target)).root;
-  } catch {
-    root = resolve(target, "..");
+  const original = result.artifactTarget;
+  if (!original || original.target !== resolve(target))
+    throw new Error("Original artifact target binding is unavailable.");
+  const { root, fileTarget } = await resolveTarget(target);
+  const identity = await stat(root, { bigint: true });
+  if (
+    root !== original.root ||
+    (fileTarget === undefined) !== original.isDirectory ||
+    String(identity.dev) !== original.rootDevice ||
+    String(identity.ino) !== original.rootInode
+  ) {
+    throw new Error(
+      "Artifact target root or kind changed during verification.",
+    );
   }
   const output = resolve(root, ".ste-assay");
+  const protectedPaths = [
+    ...result.receipt.scope.scannedPaths,
+    result.receipt.configuration.policyPath,
+    result.receipt.configuration.glossaryPath,
+    result.receipt.configuration.vocabularyPath,
+  ]
+    .filter((path): path is string => path !== null)
+    .map((path) => resolve(root, path));
+  if (
+    protectedPaths.some(
+      (path) => path === output || path.startsWith(`${output}${sep}`),
+    )
+  ) {
+    throw new Error("Artifact output overlaps an observed input.");
+  }
+  for (let path = output; ; path = dirname(path)) {
+    try {
+      const info = await lstat(path);
+      if (info.isSymbolicLink() || !info.isDirectory())
+        throw new Error(
+          "Artifact directory or ancestor is not a regular directory.",
+        );
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+    if (dirname(path) === path) break;
+  }
   await mkdir(output, { recursive: true });
   const receiptPath = resolve(output, "receipt.json");
   const sarifPath = resolve(output, "report.sarif");
-  await writeFile(receiptPath, canonicalJson(result.receipt), "utf8");
-  await writeFile(sarifPath, canonicalJson(result.sarif), "utf8");
+  for (const path of [receiptPath, sarifPath]) {
+    try {
+      const info = await lstat(path);
+      if (!info.isFile() || info.isSymbolicLink() || info.nlink !== 1)
+        throw new Error("Artifact output must be an unaliased regular file.");
+      await access(path, constants.W_OK);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+  }
+  const staging = await mkdtemp(resolve(output, ".write-"));
+  try {
+    await writeFile(
+      resolve(staging, "receipt.json"),
+      canonicalJson(result.receipt),
+      { encoding: "utf8", flag: "wx" },
+    );
+    await writeFile(
+      resolve(staging, "report.sarif"),
+      canonicalJson(result.sarif),
+      { encoding: "utf8", flag: "wx" },
+    );
+    // receipt.json is the publication marker. A failed publication must not
+    // leave a current-run Pass beside an absent or older SARIF artifact.
+    try {
+      await unlink(receiptPath);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+    await rename(resolve(staging, "report.sarif"), sarifPath);
+    await rename(resolve(staging, "receipt.json"), receiptPath);
+  } finally {
+    await rm(staging, { recursive: true, force: true });
+  }
   return {
     receiptPath: normalizePath(relative(root, receiptPath)),
     sarifPath: normalizePath(relative(root, sarifPath)),

@@ -134,6 +134,14 @@ export interface Receipt {
 export interface AnalysisResult {
   readonly receipt: Receipt;
   readonly sarif: SarifLog;
+  /** Publication context captured before commands; not part of the wire receipt. */
+  readonly artifactTarget?: {
+    readonly target: string;
+    readonly root: string;
+    readonly isDirectory: boolean;
+    readonly rootDevice: string;
+    readonly rootInode: string;
+  };
 }
 
 export interface SarifLog {

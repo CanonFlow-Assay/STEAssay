@@ -244,6 +244,11 @@ const resolveDataPath = (policyPath: string, configuredPath: string): string =>
 const displayPath = (root: string, path: string): string =>
   normalizePath(relative(root, path)) || ".";
 
+const readUtf8 = async (path: string): Promise<string> =>
+  new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
+    await readFile(path),
+  );
+
 export const discoverPolicyPath = (target: string): string =>
   resolve(target, ".steassay.json");
 
@@ -253,7 +258,7 @@ export const loadConfiguration = async (
   const policyPath = discoverPolicyPath(root);
   let policyText: string;
   try {
-    policyText = await readFile(policyPath, "utf8");
+    policyText = await readUtf8(policyPath);
   } catch (error) {
     const detail =
       error instanceof Error
@@ -269,7 +274,7 @@ export const loadConfiguration = async (
   let glossaryText: string;
   let vocabularyText: string;
   try {
-    glossaryText = await readFile(glossaryPath, "utf8");
+    glossaryText = await readUtf8(glossaryPath);
   } catch (error) {
     const detail =
       error instanceof Error
@@ -280,7 +285,7 @@ export const loadConfiguration = async (
     );
   }
   try {
-    vocabularyText = await readFile(vocabularyPath, "utf8");
+    vocabularyText = await readUtf8(vocabularyPath);
   } catch (error) {
     const detail =
       error instanceof Error
