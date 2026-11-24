@@ -90,3 +90,9 @@ Licensed under [Apache-2.0](LICENSE).
 ## Writing investigation workflow
 
 The [review playground](docs/playground-investigations.md) re-analyzes configured corrections, retains remaining findings and selects bounded offline review advice. Try `npm run playground:investigate`. Preview observations remain separate from CLI verification.
+
+## Estate evidence
+
+Use Node `20.20.2` and npm `10.8.2` for estate source tests. Retain
+independent archive lifecycle evidence and Playwright results when making
+claims about those workflows.
