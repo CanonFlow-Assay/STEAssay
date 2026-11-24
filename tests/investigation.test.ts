@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   reviewWriting,
   selectWritingInvestigation,
+  validatePreviewPolicyInput,
 } from "../playground/investigation.js";
 import {
   matchingPolicy,
@@ -83,6 +84,45 @@ test("review is repeatable and does not mutate policy", () => {
     reviewWriting(offenderSample, policy),
   );
   assert.equal(JSON.stringify(policy), before);
+});
+
+test("user-supplied policy validation returns explicit ContextRequired incompleteness rather than guessing repairs", () => {
+  const valid = validatePreviewPolicyInput(matchingPolicy());
+  assert.equal(valid.kind, "PolicyAccepted");
+
+  for (const invalid of [
+    null,
+    [],
+    { ...matchingPolicy(), maxWords: 0 },
+    { ...matchingPolicy(), maxWords: 12.5 },
+    { ...matchingPolicy(), glossary: null },
+    {
+      ...matchingPolicy(),
+      vocabulary: {
+        ...matchingPolicy().vocabulary,
+        bannedTerms: "not-an-array",
+      },
+    },
+  ]) {
+    const result = validatePreviewPolicyInput(invalid);
+    assert.equal(result.kind, "PolicyRejected");
+    if (result.kind === "PolicyRejected") {
+      assert.equal(result.next.kind, "ContextRequired");
+    }
+  }
+
+  let getterReads = 0;
+  const withGetter = { ...matchingPolicy() };
+  Object.defineProperty(withGetter, "maxWords", {
+    get() {
+      getterReads += 1;
+      return 20;
+    },
+    enumerable: true,
+  });
+  const getterResult = validatePreviewPolicyInput(withGetter);
+  assert.equal(getterResult.kind, "PolicyRejected");
+  assert.equal(getterReads, 0);
 });
 
 test("investigation runner refuses stale source and changed compiled code", async () => {

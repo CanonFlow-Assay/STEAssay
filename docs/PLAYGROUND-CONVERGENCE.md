@@ -10,3 +10,11 @@ user-supplied policy data, returning explicit local incompleteness rather than
 guessing repairs. Retain browser and CLI tests. Do not run commands in the
 browser, present preview as an ASD-STE100 or release decision, or introduce an
 application rules DSL that competes with the reviewed policy format.
+
+## Phase 2 specimen (`validatePreviewPolicyInput`)
+
+Build and run the STE preview policy validation and freshness suite:
+
+```sh
+npm test
+```
