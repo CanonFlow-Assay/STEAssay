@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "profile": "new",
+  "includeGlobs": ["docs/**/*.md"],
+  "excludedGlobs": ["docs/generated/**"],
+  "glossaryPath": "glossary.json",
+  "vocabularyPath": "vocabulary.json",
+  "requiredCommands": [],
+  "rules": {
+    "STE-S01": {
+      "maxWords": 16
+    },
+    "STE-S09": {
+      "markers": ["requirement"],
+      "modals": ["must", "shall"]
+    }
+  },
+  "baseline": []
+}

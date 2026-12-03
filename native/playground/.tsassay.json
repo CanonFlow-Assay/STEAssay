@@ -1,0 +1,17 @@
+{
+  "schemaVersion": "ts-assay-policy/0.1",
+  "profile": "new",
+  "domainGlobs": ["preview.ts"],
+  "boundaryGlobs": ["app.ts"],
+  "excludedGlobs": [],
+  "requiredCommands": [
+    "node ../../node_modules/typescript/bin/tsc --project tsconfig.json --noEmit"
+  ],
+  "escapeHatches": {
+    "assertions": "forbid",
+    "nonNullAssertions": "forbid",
+    "directives": "forbid"
+  },
+  "discriminantFields": ["kind"],
+  "transportTypeNames": []
+}

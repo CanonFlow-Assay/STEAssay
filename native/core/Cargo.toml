@@ -1,0 +1,16 @@
+[package]
+name = "steassay-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+regex = "1"
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.10.9"
+
+[lints]
+workspace = true

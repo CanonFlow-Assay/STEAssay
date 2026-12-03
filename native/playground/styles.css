@@ -1,0 +1,341 @@
+:root {
+  color-scheme: light;
+  --mono: ui-monospace, "Cascadia Code", Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f5f4ef;
+  color: #202a23;
+  font:
+    1rem / 1.55 system-ui,
+    sans-serif;
+}
+
+a {
+  color: #254d3a;
+  text-underline-offset: 0.2em;
+}
+
+a,
+button,
+textarea,
+select {
+  min-width: 28px;
+  min-height: 28px;
+}
+
+:focus-visible {
+  outline: 3px solid #24563c;
+  outline-offset: 3px;
+}
+
+.skip {
+  position: fixed;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
+  z-index: 1;
+  padding: 0.65rem;
+  background: #ffffff;
+  color: #202a23;
+  clip-path: inset(50%);
+}
+
+.skip:focus {
+  clip-path: none;
+}
+
+.width {
+  inline-size: calc(100% - 2rem);
+  max-inline-size: 78rem;
+  margin-inline: auto;
+}
+
+.top {
+  border-block-end: 1px solid #d6dbd0;
+  background: #ffffff;
+  color: #202a23;
+}
+
+.header-inner,
+.panel-head,
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.header-inner {
+  min-block-size: 3.75rem;
+  padding-block: 0.3rem;
+}
+
+.brand {
+  font-weight: 780;
+  letter-spacing: -0.03em;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.9rem;
+}
+
+nav a,
+.footer a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.4rem;
+}
+
+main {
+  container-type: inline-size;
+}
+
+.intro {
+  margin-block: clamp(1.6rem, 4vw, 3.8rem) 1.5rem;
+}
+
+h1,
+h2,
+p,
+pre {
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(2rem, 1.5rem + 2.5vw, 3.9rem);
+  font-weight: 760;
+  letter-spacing: -0.055em;
+  line-height: 1.06;
+}
+
+h2 {
+  font-size: 1.15rem;
+}
+
+.intro p {
+  max-inline-size: 58ch;
+  margin-block-start: 0.55rem;
+  color: #4b5b51;
+}
+
+.workbench {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.panel {
+  min-inline-size: 0;
+  padding: clamp(0.75rem, 2vw, 1.15rem);
+  border: 1px solid #d6dbd0;
+  border-radius: 0.8rem;
+  background: #ffffff;
+  color: #202a23;
+}
+
+.panel-head {
+  margin-block-end: 0.75rem;
+}
+
+label {
+  display: block;
+  font-weight: 650;
+  font-size: 0.86rem;
+}
+
+.example select {
+  margin-inline-start: 0.25rem;
+}
+
+select,
+button {
+  padding: 0.3rem 0.55rem;
+  border: 1px solid #65766a;
+  border-radius: 0.4rem;
+  background: #ffffff;
+  color: #254d3a;
+  font: inherit;
+  font-weight: 620;
+}
+
+button {
+  min-block-size: 2rem;
+  cursor: pointer;
+}
+
+.editor {
+  position: relative;
+  margin-block-start: 0.3rem;
+  border: 1px solid #65766a;
+  border-radius: 0.55rem;
+  background: #fffefa;
+}
+
+#source,
+#mark-layer {
+  display: block;
+  inline-size: 100%;
+  block-size: clamp(17rem, 45vh, 27rem);
+  padding: 0.85rem;
+  border: 0;
+  border-radius: 0.55rem;
+  font: 0.94rem / 1.65 var(--mono);
+  tab-size: 4;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  scrollbar-gutter: stable;
+}
+
+#source {
+  position: relative;
+  resize: none;
+  background: transparent;
+  color: #202a23;
+  overflow: auto;
+}
+
+#mark-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: transparent;
+  pointer-events: none;
+}
+
+#mark-layer mark {
+  color: transparent;
+}
+
+#mark-layer .blocking {
+  background: #ffcbbb;
+  box-shadow: inset 0 -2px #a43a27;
+}
+
+#mark-layer .advisory {
+  background: #fae9b7;
+  box-shadow: inset 0 -2px #786014;
+}
+
+.hint,
+.footer {
+  color: #4b5b51;
+  font-size: 0.88rem;
+}
+
+.hint {
+  margin-block-start: 0.5rem;
+}
+
+.config {
+  margin-block-start: 0.65rem;
+  border-block-start: 1px solid #d6dbd0;
+  padding-block-start: 0.35rem;
+}
+
+summary {
+  padding-block: 0.4rem;
+  min-block-size: 2rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.config textarea {
+  display: block;
+  inline-size: 100%;
+  margin-block: 0.3rem 0.65rem;
+  padding: 0.55rem;
+  border: 1px solid #65766a;
+  border-radius: 0.4rem;
+  background: #fffefa;
+  color: #202a23;
+  font: 0.85rem / 1.5 var(--mono);
+}
+
+.count {
+  display: block;
+  min-block-size: 2.5rem;
+  margin-block-start: 0.6rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid #d6dbd0;
+  border-radius: 0.4rem;
+  background: #eef3ed;
+  color: #263b2e;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.findings {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0;
+  margin-block: 0.6rem 0;
+  list-style: none;
+}
+
+.findings li {
+  border: 1px solid #d6dbd0;
+  border-inline-start: 0.25rem solid #786014;
+  border-radius: 0.45rem;
+  padding: 0.55rem 0.65rem;
+  overflow-wrap: anywhere;
+}
+
+.findings .blocking {
+  border-inline-start-color: #a43a27;
+}
+
+.severity {
+  font-size: 0.83rem;
+  font-weight: 750;
+  color: #5f4b12;
+}
+
+.blocking .severity {
+  color: #8a3126;
+}
+
+.finding-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-block-start: 0.35rem;
+  font-size: 0.84rem;
+}
+
+.footer {
+  margin-block-start: 1.3rem;
+  border-block-start: 1px solid #d6dbd0;
+  padding-block: 0.65rem;
+}
+
+@container (min-width: 53rem) {
+  .workbench {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+    align-items: start;
+  }
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
+
+  #mark-layer {
+    visibility: hidden;
+  }
+
+  select,
+  button {
+    border-color: ButtonText;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+}

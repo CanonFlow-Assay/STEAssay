@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Review Markdown with a local controlled technical-writing policy."
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <title>STEAssay Writing Playground</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to editor</a>
+    <header class="top">
+      <div class="width header-inner">
+        <span class="brand">STEAssay</span>
+        <nav aria-label="STEAssay">
+          <a href="https://github.com/CanonFlow-Assay/STEAssay/releases"
+            >Native downloads</a
+          >
+          <a href="./classic/">Classic playground</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="width">
+      <div class="intro">
+        <h1>Review your Markdown</h1>
+        <p>
+          See which words and sentences your project policy flags. The Rust
+          checker runs in this browser.
+        </p>
+      </div>
+      <noscript
+        ><p>
+          Enable JavaScript to load the local WebAssembly checker.
+        </p></noscript
+      >
+      <div class="workbench">
+        <section class="panel" aria-labelledby="editor-heading">
+          <div class="panel-head">
+            <h2 id="editor-heading">Markdown</h2>
+            <label class="example" for="example">
+              Example
+              <select id="example">
+                <option value="review">Needs review</option>
+                <option value="clean">Clear procedure</option>
+                <option value="unicode">Unicode text</option>
+                <option value="custom" disabled>Custom text</option>
+              </select>
+            </label>
+          </div>
+          <label for="source">Markdown source</label>
+          <div class="editor">
+            <pre id="mark-layer" aria-hidden="true"></pre>
+            <textarea
+              id="source"
+              rows="12"
+              maxlength="65536"
+              spellcheck="false"
+              aria-describedby="hint"
+            ></textarea>
+          </div>
+          <p class="hint" id="hint">
+            Edit the text to update findings. Select a finding to jump to its
+            highlighted text.
+          </p>
+          <details class="config">
+            <summary>Project policy</summary>
+            <label for="policy">Policy JSON</label>
+            <textarea
+              id="policy"
+              rows="5"
+              maxlength="32768"
+              spellcheck="false"
+            ></textarea>
+            <label for="glossary">Glossary JSON</label>
+            <textarea
+              id="glossary"
+              rows="3"
+              maxlength="32768"
+              spellcheck="false"
+            ></textarea>
+            <label for="vocabulary">Vocabulary JSON</label>
+            <textarea
+              id="vocabulary"
+              rows="5"
+              maxlength="32768"
+              spellcheck="false"
+            ></textarea>
+          </details>
+        </section>
+        <section class="panel" aria-labelledby="findings-heading">
+          <h2 id="findings-heading">Findings</h2>
+          <output id="result" class="count">Loading the preview.</output>
+          <ol id="findings" class="findings" aria-label="Writing findings"></ol>
+        </section>
+      </div>
+    </main>
+    <footer class="width footer">
+      <p>
+        Browser preview. Use the native CLI to verify a project's full scope.
+      </p>
+      <a href="https://github.com/CanonFlow-Assay/STEAssay#native-rust"
+        >Read the CLI guide</a
+      >
+    </footer>
+  </body>
+</html>

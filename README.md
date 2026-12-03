@@ -8,6 +8,33 @@ Its governing law is:
 
 It reports only `Pass`, `Fail`, `Inconclusive`, or `ToolFailure`. A `Pass` means only that this pinned tool, configuration, supplied glossary and vocabulary, requested Markdown scope, and configured command evidence observed no blocking violation. It does not prove ASD-STE100 compliance, text quality, safety, correctness, translation quality, or absence of ambiguity.
 
+## Native Rust
+
+Download the standalone executable for Windows, macOS, or Linux from the
+[releases](https://github.com/CanonFlow-Assay/STEAssay/releases). The executable
+runs with project-owned Markdown and JSON inputs. It requires no npm install.
+
+```sh
+ste-assay doctor path/to/project
+ste-assay scan path/to/project
+ste-assay verify path/to/project --json
+ste-assay explain STE-S08
+```
+
+Build from source with Rust 1.98.1.
+
+```sh
+cargo +1.98.1 build --manifest-path native/Cargo.toml --release --locked
+native/target/release/ste-assay verify native/example
+```
+
+The native verifier accepts the existing version 2 project policy, glossary,
+and vocabulary. The nine existing rule identifiers and reviewed baselines are
+supported. The receipt uses schema version 3 and records the Rust compiler and
+native target. On Windows, required-command entries select native executables.
+See [native verification and design sources](docs/native.md) for the supported
+scope and independent evidence.
+
 ## Commands
 
 ```text
@@ -54,9 +81,16 @@ trust limits.
 
 ## Playground
 
-[Open the GitHub Pages playground](https://canonflow-assay.github.io/STEAssay/). It is a local browser preview: Markdown, custom policy, glossary, and vocabulary stay in the browser and are never uploaded or executed. The playground never runs `requiredCommands`, makes no authoritative claim, and does not replace the CLI. Only `ste-assay verify` can provide authoritative project verification when its configured scope and command evidence are complete.
+[Open the native playground](https://canonflow-assay.github.io/STEAssay/). Edit
+Markdown and review highlighted source spans. Select a finding to jump to its
+text. A suggested replacement comes from the project vocabulary and applies
+only to the selected occurrence. The WebAssembly preview uses the native
+parser and rule engine. Markdown and project data stay in the browser.
 
-The dark workbench keeps Markdown and project-owned policy inputs beside severity-grouped preview findings. Its Markdown → Policy → Findings assurance stack is decorative orientation only: browser results remain local previews, never verification evidence.
+The [classic playground](https://canonflow-assay.github.io/STEAssay/classic/)
+provides the original workbench and writing investigation workflow. Both pages
+are browser previews. Run `ste-assay verify` for a project receipt with required
+command evidence.
 
 The playground can apply only configured deprecated-term and terminology replacements. It never guesses corrections for sentence length, headings, passive voice, or requirement language, and its preview does not certify ASD-STE100 compliance.
 

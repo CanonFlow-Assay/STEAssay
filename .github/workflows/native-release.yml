@@ -1,0 +1,77 @@
+name: Build native STEAssay release archives
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "native/**"
+      - ".github/workflows/native-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Native ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, target: x86_64-unknown-linux-gnu }
+          - { runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
+          - { runner: macos-15-intel, target: x86_64-apple-darwin }
+          - { runner: macos-15, target: aarch64-apple-darwin }
+          - { runner: windows-2025, target: x86_64-pc-windows-msvc }
+          - { runner: windows-11-arm, target: aarch64-pc-windows-msvc }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 23
+    env:
+      RUSTUP_TOOLCHAIN: 1.98.1-${{ matrix.target }}
+      STE_RELEASE_TARGET: ${{ matrix.target }}
+      STE_RELEASE_VERSION: v0.3.0
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install pinned native toolchain
+        run: rustup toolchain install ${{ env.RUSTUP_TOOLCHAIN }} --profile minimal
+      - name: Run native acceptance tests
+        working-directory: native
+        run: cargo test --locked --target ${{ matrix.target }}
+      - name: Build standalone verifier
+        working-directory: native
+        run: cargo build --locked --release --target ${{ matrix.target }}
+      - name: Test the packaged verifier on Linux or macOS
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          mkdir -p release/package release/unpacked
+          cp "native/target/$STE_RELEASE_TARGET/release/ste-assay" LICENSE README.md release/package/
+          cp -R native/example release/package/example
+          archive="release/ste-assay-$STE_RELEASE_VERSION-$STE_RELEASE_TARGET.tar.gz"
+          tar -czf "$archive" -C release/package .
+          tar -xzf "$archive" -C release/unpacked
+          release/unpacked/ste-assay --version
+          release/unpacked/ste-assay verify release/unpacked/example --json
+      - name: Test the packaged verifier on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -Type Directory -Path release/package,release/unpacked
+          Copy-Item "native/target/$env:STE_RELEASE_TARGET/release/ste-assay.exe",LICENSE,README.md release/package/
+          Copy-Item -Recurse native/example release/package/example
+          $archive = "release/ste-assay-$env:STE_RELEASE_VERSION-$env:STE_RELEASE_TARGET.zip"
+          [IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path release/package).Path, [IO.Path]::GetFullPath($archive))
+          Expand-Archive -Path $archive -DestinationPath release/unpacked
+          & ./release/unpacked/ste-assay.exe --version
+          & ./release/unpacked/ste-assay.exe verify release/unpacked/example --json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ste-assay-${{ matrix.target }}
+          path: |
+            release/*.tar.gz
+            release/*.zip
+          if-no-files-found: error

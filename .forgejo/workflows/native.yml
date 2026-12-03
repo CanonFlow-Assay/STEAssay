@@ -1,0 +1,21 @@
+name: Qualify the STEAssay native candidate
+
+on:
+  push:
+    branches: [ste-native-release]
+
+jobs:
+  qualify:
+    runs-on: ste-native
+    steps:
+      - uses: https://github.com/actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: cargo +1.98.1 fmt --manifest-path native/Cargo.toml --all --check
+      - run: cargo +1.98.1 clippy --manifest-path native/Cargo.toml --workspace --all-targets --locked -- -D warnings
+      - run: cargo +1.98.1 test --manifest-path native/Cargo.toml --workspace --locked
+      - run: cargo +1.98.1 build --manifest-path native/Cargo.toml --locked
+      - run: node scripts/qualify-ste-native.mjs
+      - run: node scripts/build-native-playground.mjs

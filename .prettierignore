@@ -24,3 +24,6 @@ docs/evidence/m2-typescriptassay-baseline-triage/report.sarif
 docs/evidence/m2-typescriptassay-baseline-triage/rule-catalog.json
 docs/evidence/m2-typescriptassay-baseline-triage/scope-manifest.json
 docs/evidence/m2-typescriptassay-baseline-triage/toolchain-manifest.json
+native/core/rules.json
+native/target/
+native/**/.ste-assay/
